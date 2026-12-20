@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 47 은행·우체국 이름 기억하기 | 오늘의 두뇌운동</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff6e9;
+    --bg-soft: #ffedd3;
+    --card: #fffdf8;
+    --ink: #4a2b12;
+    --ink-soft: #7a5230;
+    --line: #f0cf9f;
+    --orange: #d95f06;
+    --orange-deep: #b34a02;
+    --orange-soft: #ffe3bd;
+    --selected-bg: #ffd9a3;
+    --selected-line: #d95f06;
+    --good: #2e7d32;
+    --good-bg: #e2f2df;
+    --missed-bg: #fff0d6;
+    --wrong: #b3261e;
+    --wrong-bg: #fbe3e0;
+    --shadow: 0 6px 20px rgba(146, 84, 20, 0.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #251305;
+      --bg-soft: #3a2110;
+      --card: #38220f;
+      --ink: #fdeed3;
+      --ink-soft: #dcbd93;
+      --line: #6e4a26;
+      --orange: #f08a2e;
+      --orange-deep: #ffb066;
+      --orange-soft: #54340f;
+      --selected-bg: #7a4d16;
+      --selected-line: #f08a2e;
+      --good: #8fd694;
+      --good-bg: #1e3d1c;
+      --missed-bg: #4d3608;
+      --wrong: #ff9d94;
+      --wrong-bg: #4d1a15;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: 1.25rem;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+  /* language buttons */
+  .lang-bar { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .lang-btn {
+    border-radius: 999px; border: 3px solid var(--line); background: var(--card);
+    color: var(--ink-soft); min-height: 56px; font-size: 1.25rem; font-weight: 900;
+    padding: 0.55rem 1.4rem; cursor: pointer; font-family: inherit;
+  }
+  .lang-btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+  /* header */
+  header { text-align: center; margin-bottom: 1.6rem; }
+  .day-badge {
+    display: inline-block; border-radius: 999px; background: var(--orange-soft);
+    color: var(--orange-deep); font-size: 1.15rem; font-weight: 700; padding: 0.35rem 1.1rem;
+  }
+  h1 {
+    font-family: "Jua", sans-serif; font-size: clamp(2.4rem, 9vw, 3.6rem);
+    line-height: 1.2; margin: 0.9rem 0 0.6rem; font-weight: 400;
+  }
+  .lead { font-size: 1.35rem; color: var(--ink-soft); max-width: 34rem; margin: 0 auto; }
+
+  /* section titles */
+  h2.section-title { font-family: "Jua", sans-serif; font-weight: 400; font-size: 1.9rem; text-align: center; margin: 2.4rem 0 1rem; }
+
+  /* game shell */
+  .game-shell {
+    background: var(--card); border: 2px solid var(--line); border-radius: 24px;
+    box-shadow: var(--shadow); padding: 1.5rem 1.25rem 1.75rem;
+  }
+  .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+  .progress-text { font-size: 1.4rem; font-weight: 900; color: var(--orange-deep); }
+  .dots { display: flex; gap: 0.5rem; }
+  .dot { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--orange); background: transparent; }
+  .dot.done { background: var(--orange); }
+  .dot.now { background: var(--orange-soft); box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--orange); }
+
+  .phase-title { font-family: "Jua", sans-serif; font-weight: 400; font-size: 1.9rem; text-align: center; margin: 0.4rem 0 0.3rem; line-height: 1.3; }
+  .phase-desc { text-align: center; color: var(--ink-soft); font-size: 1.3rem; margin: 0 0 1.2rem; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.8rem; margin-bottom: 1.3rem; }
+  .food-card {
+    background: var(--bg-soft); border: 2px solid var(--line); border-radius: 18px;
+    text-align: center; padding: 1rem 0.4rem 0.9rem;
+  }
+  .food-card .emoji { font-size: 3.4rem; line-height: 1.15; display: block; }
+  .food-card .item-icon { display: block; line-height: 0; }
+  .food-card .item-icon svg { width: 84px; height: 84px; }
+  .pick-btn .item-icon { display: block; line-height: 0; }
+  .pick-btn .item-icon svg { width: 76px; height: 76px; }
+  .food-card .name { font-size: 1.5rem; font-weight: 900; display: block; margin-top: 0.3rem; }
+
+  .pick-btn {
+    background: var(--card); border: 3px solid var(--line); border-radius: 18px;
+    min-height: 118px; text-align: center; padding: 0.8rem 0.4rem; cursor: pointer;
+    font-family: inherit; color: var(--ink); width: 100%;
+  }
+  .pick-btn .emoji { font-size: 3rem; line-height: 1.15; display: block; }
+  .pick-btn .name { font-size: 1.45rem; font-weight: 900; display: block; margin-top: 0.25rem; }
+  .pick-btn.selected { background: var(--selected-bg); border-color: var(--selected-line); box-shadow: inset 0 0 0 2px var(--selected-line); }
+  .pick-btn .tag { display: inline-block; margin-top: 0.45rem; font-size: 1.05rem; font-weight: 900; border-radius: 999px; padding: 0.1rem 0.7rem; }
+  .pick-btn.got { background: var(--good-bg); border-color: var(--good); cursor: default; }
+  .pick-btn.got .tag { background: var(--good); color: #fff; }
+  .pick-btn.missed { background: var(--missed-bg); border-color: var(--orange); border-style: dashed; cursor: default; }
+  .pick-btn.missed .tag { background: var(--orange-soft); color: var(--orange-deep); }
+  .pick-btn.wrongpick { background: var(--wrong-bg); border-color: var(--wrong); cursor: default; }
+  .pick-btn.wrongpick .tag { background: var(--wrong); color: #fff; }
+  .pick-btn.plain { opacity: 0.75; cursor: default; }
+
+  .picked-count { text-align: center; font-size: 1.3rem; margin: 0 0 1rem; }
+  .picked-count b { font-size: 1.55rem; color: var(--orange-deep); }
+  .warn { text-align: center; color: var(--wrong); font-weight: 700; font-size: 1.3rem; margin: 0 0 1rem; }
+
+  .score-line { font-family: "Jua", sans-serif; font-size: 2.1rem; text-align: center; margin: 0.6rem 0 0.3rem; line-height: 1.3; }
+  .praise { text-align: center; font-size: 1.35rem; color: var(--ink-soft); margin: 0 0 1.2rem; }
+  .missed-line { text-align: center; font-size: 1.3rem; margin: 0 0 1.2rem; }
+  .missed-line b { color: var(--orange-deep); }
+
+  .btn-row { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; margin-top: 0.4rem; }
+  .btn {
+    border-radius: 999px; border: 3px solid var(--orange); font-size: 1.4rem; font-weight: 900;
+    min-height: 64px; padding: 0.8rem 2rem; cursor: pointer; font-family: inherit;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--orange); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--orange-deep); }
+  .new-set-row { text-align: center; margin-top: 1.1rem; }
+
+  .total-list { list-style: none; margin: 0 0 1.2rem; padding: 0; }
+  .total-list li { font-size: 1.35rem; padding: 0.55rem 0.2rem; border-bottom: 2px dashed var(--line); text-align: center; }
+  .total-list li:last-child { border-bottom: none; }
+  .total-score { font-family: "Jua", sans-serif; font-size: 2rem; text-align: center; margin: 0.4rem 0 0.3rem; line-height: 1.3; }
+
+  /* steps & tips cards */
+  .steps, .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+  .steps li, .tips li {
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+    font-size: 1.35rem; padding: 1rem 1.1rem; display: flex; gap: 1rem; align-items: flex-start;
+  }
+  .steps .num {
+    flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; background: var(--orange);
+    color: #fff; font-family: "Jua", sans-serif; font-size: 1.6rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .steps li p, .tips li p { margin: 0.35rem 0 0; }
+  .steps strong, .tips strong { color: var(--orange-deep); }
+
+  /* difficulty table */
+  .diff-wrap { background: var(--card); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; }
+  table.diff { width: 100%; border-collapse: collapse; font-size: 1.3rem; }
+  table.diff th, table.diff td { padding: 0.8rem 1rem; text-align: left; }
+  table.diff thead th { background: var(--orange-soft); color: var(--orange-deep); font-weight: 900; }
+  table.diff tbody tr + tr td, table.diff tbody tr + tr th { border-top: 2px solid var(--line); }
+
+  .closing { text-align: center; font-size: 1.3rem; color: var(--ink-soft); margin-top: 2.4rem; }
+
+  button:focus-visible, a:focus-visible { outline: 4px solid var(--orange); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  @media (max-width: 480px) {
+    .btn-row { flex-direction: column; }
+    .btn-row .btn { width: 100%; }
+    .new-set-row .btn { width: 100%; }
+    .grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+    .lang-bar { flex-wrap: nowrap; }
+    .lang-btn { flex: 1 1 30%; padding: 0.55rem 0.4rem; }
+    table.diff { font-size: 1.18rem; }
+    .progress-text { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="lang-bar" id="langBar" role="group" aria-label="Language">
+    <button class="lang-btn active" data-lang="ko">한국어</button>
+    <button class="lang-btn" data-lang="en">English</button>
+    <button class="lang-btn" data-lang="ja">日本語</button>
+  </div>
+
+  <header>
+    <span class="day-badge" id="badge"></span>
+    <h1 id="title"></h1>
+    <p class="lead" id="lead"></p>
+  </header>
+
+  <main>
+    <section class="game-shell" aria-label="Game">
+      <div class="progress-row">
+        <div class="progress-text" id="progressText"></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+      </div>
+      <div id="gameArea"></div>
+    </section>
+    <div class="new-set-row">
+      <button class="btn btn-ghost" id="newSetBtn" data-act="new-set"></button>
+    </div>
+
+    <section id="howSection">
+      <h2 class="section-title" id="howTitle"></h2>
+      <ol class="steps" id="stepsList"></ol>
+    </section>
+
+    <section id="diffSection">
+      <h2 class="section-title" id="diffTitle"></h2>
+      <div class="diff-wrap">
+        <table class="diff">
+          <thead><tr id="diffHead"></tr></thead>
+          <tbody id="diffBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tipsSection">
+      <h2 class="section-title" id="tipsTitle"></h2>
+      <ul class="tips" id="tipsList"></ul>
+    </section>
+
+    <p class="closing" id="closing"></p>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- item pool: 18 bank and post office names (id + emoji + names in 3 languages) ---------- */
+const ITEMS = [
+  { id: "i01", emoji: "📒", ko: "통장", en: "Bankbook", ja: "通帳" },
+  { id: "i02", emoji: "🏧", ko: "현금인출기", en: "ATM", ja: "ATM" },
+  { id: "i03", emoji: "🎫", ko: "번호표", en: "Number ticket", ja: "番号札" },
+  { id: "i04", emoji: "🧾", ko: "입금전표", en: "Deposit slip", ja: "入金伝票" },
+  { id: "i05", emoji: "🔖", ko: "도장", en: "Seal stamp", ja: "印鑑" },
+  { id: "i06", emoji: "🐷", ko: "저금통", en: "Piggy bank", ja: "貯金箱" },
+  { id: "i07", emoji: "💵", ko: "수표", en: "Check", ja: "小切手" },
+  { id: "i08", emoji: "💳", ko: "체크카드", en: "Debit card", ja: "デビットカード" },
+  { id: "i09", emoji: "🔐", ko: "금고", en: "Safe", ja: "金庫" },
+  { id: "i10", emoji: "📮", ko: "우표", en: "Stamp", ja: "切手" },
+  { id: "i11", emoji: "🎁", ko: "소포", en: "Parcel", ja: "小包" },
+  { id: "i12", emoji: "📦", ko: "택배상자", en: "Delivery box", ja: "宅配箱" },
+  { id: "i13", emoji: "✉️", ko: "편지봉투", en: "Envelope", ja: "封筒" },
+  { id: "i14", emoji: "📬", ko: "엽서", en: "Postcard", ja: "はがき" },
+  { id: "i15", emoji: "📩", ko: "등기우편", en: "Registered mail", ja: "書留郵便" },
+  { id: "i16", emoji: "🗄️", ko: "사서함", en: "Post office box", ja: "私書箱" },
+  { id: "i17", emoji: "⭕", ko: "소인", en: "Postmark", ja: "消印" },
+  { id: "i18", emoji: "🗂️", ko: "지로용지", en: "Giro slip", ja: "払込用紙" }
+]
+/* ---------- custom-drawn item pictures (SVG), drawn from photos of the real old objects ---------- */
+const ICONS = {"i01": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"30\" y=\"12\" width=\"66\" height=\"96\" rx=\"7\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"22\" y=\"8\" width=\"66\" height=\"96\" rx=\"7\" fill=\"#2a9d8f\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M36,8 v96\" stroke=\"#1f7a6e\" stroke-width=\"7\"/><rect x=\"46\" y=\"26\" width=\"34\" height=\"34\" rx=\"4\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3\"/><text x=\"63\" y=\"52\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"21\" font-weight=\"900\" fill=\"#4a2b12\">통장</text><path d=\"M46,74 h34 M46,86 h34\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"63\" cy=\"96\" r=\"4\" fill=\"#f2c200\"/></svg>", "i02": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"24\" y=\"8\" width=\"72\" height=\"104\" rx=\"9\" fill=\"#cfd8dc\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"24\" y=\"8\" width=\"72\" height=\"16\" rx=\"8\" fill=\"#3f7fb8\" stroke=\"#4a2b12\" stroke-width=\"3\"/><text x=\"60\" y=\"21\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"13\" font-weight=\"900\" fill=\"#ffffff\">ATM</text><rect x=\"34\" y=\"32\" width=\"38\" height=\"28\" rx=\"4\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M40,42 h26 M40,51 h18\" stroke=\"#3f7fb8\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"78\" y=\"32\" width=\"12\" height=\"28\" rx=\"3\" fill=\"#5da24a\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M84,38 v16\" stroke=\"#4a2b12\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"70\" r=\"3.2\" fill=\"#37474f\"/><circle cx=\"50\" cy=\"70\" r=\"3.2\" fill=\"#37474f\"/><circle cx=\"60\" cy=\"70\" r=\"3.2\" fill=\"#37474f\"/><circle cx=\"40\" cy=\"79\" r=\"3.2\" fill=\"#37474f\"/><circle cx=\"50\" cy=\"79\" r=\"3.2\" fill=\"#37474f\"/><circle cx=\"60\" cy=\"79\" r=\"3.2\" fill=\"#37474f\"/><rect x=\"34\" y=\"88\" width=\"52\" height=\"9\" rx=\"4\" fill=\"#37474f\"/><rect x=\"42\" y=\"95\" width=\"36\" height=\"15\" rx=\"2\" fill=\"#b7e3a8\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"60\" cy=\"102\" r=\"4.5\" fill=\"none\" stroke=\"#5da24a\" stroke-width=\"2.5\"/></svg>", "i03": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><path d=\"M28,14 h64 v84 l-8,-7 -8,7 -8,-7 -8,7 -8,-7 -8,7 -8,-7 -8,7 Z\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"28\" y=\"14\" width=\"64\" height=\"17\" fill=\"#f28c28\" stroke=\"#4a2b12\" stroke-width=\"3\"/><text x=\"60\" y=\"27\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"13\" font-weight=\"900\" fill=\"#ffffff\">번호표</text><text x=\"60\" y=\"76\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"46\" font-weight=\"900\" fill=\"#4a2b12\">25</text><path d=\"M38,86 h44\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"2 7\"/></svg>", "i04": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"26\" y=\"8\" width=\"68\" height=\"104\" rx=\"5\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"26\" y=\"8\" width=\"68\" height=\"18\" rx=\"5\" fill=\"#3f7fb8\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M38,17 h44\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M26,44 h68\" stroke=\"#bfe3f2\" stroke-width=\"4\"/><path d=\"M26,62 h68\" stroke=\"#bfe3f2\" stroke-width=\"4\"/><path d=\"M26,80 h68\" stroke=\"#bfe3f2\" stroke-width=\"4\"/><path d=\"M26,98 h68\" stroke=\"#bfe3f2\" stroke-width=\"4\"/><path d=\"M52,26 v86\" stroke=\"#bfe3f2\" stroke-width=\"4\"/><rect x=\"33\" y=\"32\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M35,38 l4,4 6,-8\" fill=\"none\" stroke=\"#d94f3d\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"33\" y=\"50\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M58,53 h30 M58,71 h30 M58,89 h22\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i05": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><circle cx=\"86\" cy=\"84\" r=\"24\" fill=\"#d94f3d\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M74,72 v24 M86,68 v32 M98,72 v24 M72,84 h28\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M26,112 h40\" stroke=\"#8a5a2b\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"30\" y=\"34\" width=\"32\" height=\"66\" rx=\"7\" fill=\"#d9a35f\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><ellipse cx=\"46\" cy=\"34\" rx=\"16\" ry=\"10\" fill=\"#eec27f\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M38,48 v40 M54,48 v40\" stroke=\"#8a5a2b\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"30\" y=\"88\" width=\"32\" height=\"12\" fill=\"#d94f3d\" stroke=\"#4a2b12\" stroke-width=\"3\"/><circle cx=\"46\" cy=\"24\" r=\"4\" fill=\"#8a5a2b\"/></svg>", "i06": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><circle cx=\"62\" cy=\"22\" r=\"13\" fill=\"#f2c200\" stroke=\"#4a2b12\" stroke-width=\"3\"/><text x=\"62\" y=\"29\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"17\" font-weight=\"900\" fill=\"#4a2b12\">₩</text><path d=\"M20,78 q-12,-4 -8,-16 q3,-9 12,-6\" fill=\"none\" stroke=\"#e05a6b\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"58\" cy=\"76\" rx=\"42\" ry=\"30\" fill=\"#f4a7b9\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M44,52 h30\" stroke=\"#4a2b12\" stroke-width=\"6\" stroke-linecap=\"round\"/><polygon points=\"86,50 98,34 102,54\" fill=\"#f4a7b9\" stroke=\"#4a2b12\" stroke-width=\"3\"/><ellipse cx=\"98\" cy=\"76\" rx=\"13\" ry=\"16\" fill=\"#f7c3d0\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><circle cx=\"94\" cy=\"72\" r=\"2.8\" fill=\"#4a2b12\"/><circle cx=\"102\" cy=\"72\" r=\"2.8\" fill=\"#4a2b12\"/><circle cx=\"80\" cy=\"64\" r=\"4\" fill=\"#4a2b12\"/><path d=\"M36,102 v10 M78,102 v10\" stroke=\"#4a2b12\" stroke-width=\"9\" stroke-linecap=\"round\"/><circle cx=\"34\" cy=\"84\" r=\"7\" fill=\"#e05a6b\" opacity=\"0.55\"/></svg>", "i07": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"6\" y=\"32\" width=\"108\" height=\"56\" rx=\"5\" fill=\"#e8f3e2\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M28,32 v56\" stroke=\"#5da24a\" stroke-width=\"3.5\" stroke-dasharray=\"5 5\"/><path d=\"M12,48 h10 M12,62 h10 M12,76 h10\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M38,48 h44\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M38,64 h30\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"78\" y=\"56\" width=\"30\" height=\"20\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M84,66 h18\" stroke=\"#4a2b12\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M40,80 q6,-9 12,0 q6,9 12,0 q5,-7 10,-2\" fill=\"none\" stroke=\"#3f7fb8\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"44\" r=\"7\" fill=\"none\" stroke=\"#5da24a\" stroke-width=\"3\"/></svg>", "i08": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><g transform=\"rotate(-6 60 60)\"><rect x=\"10\" y=\"30\" width=\"100\" height=\"62\" rx=\"10\" fill=\"#3f7fb8\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"10\" y=\"42\" width=\"100\" height=\"11\" fill=\"#37474f\"/><rect x=\"22\" y=\"60\" width=\"20\" height=\"15\" rx=\"3\" fill=\"#f2c200\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M22,67.5 h20 M32,60 v15\" stroke=\"#8a5a2b\" stroke-width=\"2.5\"/><path d=\"M56,84 h30\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M88,60 q7,7 0,14 M95,56 q10,11 0,22\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></g></svg>", "i09": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"16\" y=\"14\" width=\"88\" height=\"92\" rx=\"10\" fill=\"#546e7a\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"26\" y=\"24\" width=\"68\" height=\"72\" rx=\"8\" fill=\"#78909c\" stroke=\"#4a2b12\" stroke-width=\"3\"/><rect x=\"16\" y=\"34\" width=\"12\" height=\"16\" rx=\"3\" fill=\"#37474f\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><rect x=\"16\" y=\"72\" width=\"12\" height=\"16\" rx=\"3\" fill=\"#37474f\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"62\" cy=\"52\" r=\"17\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M62,52 L62,38\" stroke=\"#37474f\" stroke-width=\"3\"/><path d=\"M62,52 L74,59\" stroke=\"#37474f\" stroke-width=\"3\"/><path d=\"M62,52 L50,59\" stroke=\"#37474f\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"52\" r=\"5\" fill=\"#f2c200\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"62\" cy=\"84\" r=\"11\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"5\"/><path d=\"M62,73 v22 M51,84 h22\" stroke=\"#37474f\" stroke-width=\"4\"/></svg>", "i10": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"24\" y=\"12\" width=\"72\" height=\"96\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3\" stroke-dasharray=\"1 9\" stroke-linecap=\"round\"/><rect x=\"33\" y=\"21\" width=\"54\" height=\"78\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"3\"/><circle cx=\"72\" cy=\"38\" r=\"9\" fill=\"#f28c28\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><polygon points=\"33,99 55,58 70,80 78,68 87,99\" fill=\"#5da24a\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M50,68 l5,-10 6,9\" fill=\"#ffffff\"/><path d=\"M40,30 q6,-6 12,0 M40,38 q6,-6 12,0\" fill=\"none\" stroke=\"#3f7fb8\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>", "i11": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><path d=\"M22,44 q0,-14 16,-14 h44 q16,0 16,14 v40 q0,14 -16,14 H38 q-16,0 -16,-14Z\" fill=\"#c98a5a\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M60,30 v68 M22,64 h76\" stroke=\"#8a5a2b\" stroke-width=\"5\"/><path d=\"M60,30 q-14,-16 -24,-10 M60,30 q14,-16 24,-10\" fill=\"none\" stroke=\"#8a5a2b\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"60\" cy=\"30\" r=\"6\" fill=\"#8a5a2b\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><rect x=\"68\" y=\"70\" width=\"24\" height=\"18\" rx=\"2\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"2.5\" transform=\"rotate(5 80 79)\"/><path d=\"M73,77 h14 M73,83 h10\" stroke=\"#90a4ae\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "i12": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><polygon points=\"18,42 38,22 102,22 102,42\" fill=\"#e0aa6e\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"18\" y=\"42\" width=\"84\" height=\"64\" fill=\"#d9a35f\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M60,22 v84\" stroke=\"#f2d5a7\" stroke-width=\"13\"/><path d=\"M60,22 v84 M18,42 h84\" stroke=\"#8a5a2b\" stroke-width=\"3\"/><rect x=\"66\" y=\"58\" width=\"30\" height=\"34\" rx=\"2\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M71,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M76,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M79,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M84,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M87,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M92,84 v-14\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M70,65 h22\" stroke=\"#d94f3d\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M28,62 l8,-8 8,8 M36,54 v18\" fill=\"none\" stroke=\"#8a5a2b\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i13": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"10\" y=\"30\" width=\"100\" height=\"62\" rx=\"5\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M10,32 L60,70 L110,32\" fill=\"none\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M10,92 L44,60 M110,92 L76,60\" stroke=\"#c9d6e2\" stroke-width=\"3.5\"/><rect x=\"88\" y=\"38\" width=\"16\" height=\"20\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/><circle cx=\"96\" cy=\"46\" r=\"4\" fill=\"#f28c28\"/><path d=\"M22,78 h34 M22,86 h24\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i14": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"8\" y=\"26\" width=\"104\" height=\"68\" rx=\"5\" fill=\"#fffdf4\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"16\" y=\"34\" width=\"42\" height=\"52\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"46\" cy=\"46\" r=\"7\" fill=\"#f28c28\"/><polygon points=\"16,86 32,58 42,72 48,64 58,86\" fill=\"#5da24a\"/><path d=\"M66,34 v52\" stroke=\"#90a4ae\" stroke-width=\"3\"/><rect x=\"88\" y=\"34\" width=\"16\" height=\"20\" fill=\"none\" stroke=\"#4a2b12\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/><path d=\"M74,64 h30 M74,74 h30 M74,84 h20\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i15": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"8\" y=\"28\" width=\"104\" height=\"66\" rx=\"5\" fill=\"#fdf3e3\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><path d=\"M8,30 L60,66 L112,30\" fill=\"none\" stroke=\"#c9bda8\" stroke-width=\"3.5\"/><rect x=\"8\" y=\"28\" width=\"104\" height=\"17\" fill=\"#d94f3d\" stroke=\"#4a2b12\" stroke-width=\"3\"/><text x=\"34\" y=\"41.5\" text-anchor=\"middle\" font-family=\"Noto Sans KR,sans-serif\" font-size=\"14\" font-weight=\"900\" fill=\"#ffffff\">등기</text><path d=\"M52,36.5 h52\" stroke=\"#ffffff\" stroke-width=\"4\" stroke-linecap=\"round\"/><rect x=\"62\" y=\"70\" width=\"42\" height=\"18\" rx=\"2\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M67,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M72,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M75,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M80,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M83,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M88,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M91,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M96,85 v-11\" stroke=\"#4a2b12\" stroke-width=\"2.6\"/><path d=\"M18,74 h32 M18,84 h24\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i16": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"12\" y=\"14\" width=\"96\" height=\"92\" rx=\"7\" fill=\"#b0bec5\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"20\" y=\"22\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"39\" cy=\"33\" r=\"3\" fill=\"#37474f\"/><path d=\"M24,28 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"50\" y=\"22\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"69\" cy=\"33\" r=\"3\" fill=\"#37474f\"/><path d=\"M54,28 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"80\" y=\"22\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"99\" cy=\"33\" r=\"3\" fill=\"#37474f\"/><path d=\"M84,28 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"20\" y=\"50\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"39\" cy=\"61\" r=\"3\" fill=\"#37474f\"/><path d=\"M24,56 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"50\" y=\"50\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#ffe9b8\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"69\" cy=\"61\" r=\"3\" fill=\"#37474f\"/><path d=\"M54,56 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"80\" y=\"50\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"99\" cy=\"61\" r=\"3\" fill=\"#37474f\"/><path d=\"M84,56 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"20\" y=\"78\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"39\" cy=\"89\" r=\"3\" fill=\"#37474f\"/><path d=\"M24,84 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"50\" y=\"78\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"69\" cy=\"89\" r=\"3\" fill=\"#37474f\"/><path d=\"M54,84 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"80\" y=\"78\" width=\"24\" height=\"22\" rx=\"3\" fill=\"#eceff1\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><circle cx=\"99\" cy=\"89\" r=\"3\" fill=\"#37474f\"/><path d=\"M84,84 h8\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M48,50 h24\" stroke=\"#f28c28\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>", "i17": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"14\" y=\"26\" width=\"44\" height=\"58\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3\" stroke-dasharray=\"1 8\" stroke-linecap=\"round\"/><rect x=\"21\" y=\"33\" width=\"30\" height=\"44\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><polygon points=\"21,77 34,52 42,66 47,58 51,77\" fill=\"#5da24a\"/><circle cx=\"62\" cy=\"58\" r=\"33\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"5\"/><circle cx=\"62\" cy=\"58\" r=\"24\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"2.5\"/><path d=\"M45,50 h34 M45,66 h34\" stroke=\"#37474f\" stroke-width=\"3\"/><path d=\"M51,58 h22\" stroke=\"#37474f\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><path d=\"M92,44 q6,-6 12,0\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M92,58 q6,-6 12,0\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M92,72 q6,-6 12,0\" fill=\"none\" stroke=\"#37474f\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>", "i18": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect x=\"14\" y=\"16\" width=\"92\" height=\"88\" rx=\"5\" fill=\"#ffffff\" stroke=\"#4a2b12\" stroke-width=\"3.5\"/><rect x=\"14\" y=\"16\" width=\"92\" height=\"16\" rx=\"5\" fill=\"#f28c28\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M26,24 h42\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M78,16 v88\" stroke=\"#90a4ae\" stroke-width=\"3.5\" stroke-dasharray=\"5 5\"/><rect x=\"22\" y=\"40\" width=\"48\" height=\"16\" fill=\"#fff3d6\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><rect x=\"22\" y=\"60\" width=\"24\" height=\"14\" fill=\"#bfe3f2\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><rect x=\"50\" y=\"60\" width=\"20\" height=\"14\" fill=\"#fde3e0\" stroke=\"#4a2b12\" stroke-width=\"2.5\"/><path d=\"M24,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M29,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M32,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M38,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M41,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M47,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M50,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M56,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M59,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M65,98 v-16\" stroke=\"#4a2b12\" stroke-width=\"3\"/><path d=\"M86,44 v34\" stroke=\"#90a4ae\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"2 7\"/><circle cx=\"92\" cy=\"92\" r=\"7\" fill=\"none\" stroke=\"#d94f3d\" stroke-width=\"3\"/></svg>"};
+function iconHtml(it) {
+  if (ICONS[it.id]) return "<span class=\"item-icon\" aria-hidden=\"true\">" + ICONS[it.id] + "</span>";
+  return "<span class=\"emoji\" aria-hidden=\"true\">" + it.emoji + "</span>";
+}
+const ITEM_BY_ID = {};
+ITEMS.forEach(function (it) { ITEM_BY_ID[it.id] = it; });
+
+/* ---------- strings ---------- */
+const STRINGS = {
+  ko: {
+    badge: "오늘의 두뇌운동 · Day 47",
+    title: "은행·우체국 이름 기억하기",
+    lead: "오늘은 통장부터 지로용지까지, 은행·우체국 이름을 외워 보세요. 번호표를 뽑고 기다리다 통장과 도장을 챙기는 장면, 우체국에서 소포에 우표를 붙이는 장면을 떠올리면 이름이 한결 쉽게 붙어요. 천천히 소리 내어 읽어 보세요.",
+    progress: "{n}번째 게임 · 모두 5개",
+    totalProgress: "전체 결과",
+    memorizeTitle: "이 은행·우체국 이름을 외워 보세요",
+    memorizeDesc: "모두 {n}개예요. 천천히, 소리 내어 읽어 보세요.",
+    memorizedBtn: "다 외웠어요",
+    pickTitle: "아까 본 이름을 모두 눌러 주세요",
+    pickDesc: "모두 {n}개를 골라야 해요.",
+    pickedCount: "지금까지 <b>{n}</b>개 골랐어요",
+    checkBtn: "확인하기",
+    lookAgainBtn: "한 번 더 보기",
+    warnEmpty: "먼저 이름 한 개라도 골라 주세요.",
+    scoreText: "{total}개 중 {got}개를 맞혔어요",
+    praisePerfect: "완벽해요! 하나도 빠뜨리지 않았어요.",
+    praiseGreat: "아주 잘하셨어요! 거의 다 맞혔어요.",
+    praiseGood: "잘하셨어요! 천천히 하면 더 잘할 수 있어요.",
+    praiseLow: "괜찮아요. 틀려도 괜찮아요. 천천히 다시 하면 돼요.",
+    tagGot: "맞혔어요",
+    tagMissed: "이것도 있었어요",
+    tagWrong: "이건 없었어요",
+    missedLine: "놓친 이름: <b>{names}</b>",
+    nextBtn: "다음 게임 하기",
+    retryBtn: "이 게임 한 번 더",
+    finalBtn: "전체 결과 보기",
+    totalTitle: "오늘의 결과",
+    totalLine: "{i}번째 게임 ({n}개) — {got}개 맞힘",
+    totalScore: "모두 25개 중 {got}개를 맞혔어요",
+    restartTodayBtn: "오늘 새로 처음부터",
+    newSetBtn: "새로운 것으로 다시 하기",
+    howTitle: "게임 방법",
+    steps: [
+      "화면에 나오는 <strong>은행·우체국 이름</strong>을 그림과 함께 천천히, 소리 내어 읽으며 외워 보세요.",
+      "다 외웠으면 <strong>다 외웠어요</strong> 버튼을 눌러요. 시간 제한은 없으니 천천히 하세요.",
+      "아까 본 이름을 <strong>모두 눌러</strong> 주세요. 맞혔는지 바로 알려 드려요."
+    ],
+    diffTitle: "난이도 안내",
+    diffHead: ["게임", "외울 이름", "난이도"],
+    diffRows: [
+      ["1번째 게임", "3개", "아주 쉬워요"],
+      ["2번째 게임", "4개", "쉬워요"],
+      ["3번째 게임", "5개", "보통이에요"],
+      ["4번째 게임", "6개", "조금 어려워요"],
+      ["5번째 게임", "7개", "어려워요"]
+    ],
+    tipsTitle: "잘하는 요령",
+    tips: [
+      "<strong>소리 내어 읽기</strong> — 이름을 소리 내어 읽으면 눈과 귀를 함께 써서 더 잘 외워져요.",
+      "<strong>무리로 묶기</strong> — 통장·입금전표·수표는 은행 종이, 우표·엽서·편지봉투는 우체국 종이, 소포·택배상자·등기우편은 보내는 것끼리 묶으면 외우기 쉬워요.",
+      "<strong>생김새 떠올리기</strong> — 저금통은 돼지 모양, 금고는 동그란 다이얼이 달린 무거운 문, 번호표는 큰 숫자가 찍힌 작은 종이표. 생김새를 떠올리면 이름이 따라와요.",
+      "<strong>틀려도 괜찮아요</strong> — 틀린 이름은 그림을 한 번 더 보며 소리 내어 읽어 보세요. 그것도 좋은 연습이에요."
+    ],
+    closing: "오늘도 두뇌 운동 한 판, 수고하셨어요."
+  },
+  en: {
+    badge: "Today's Brain Exercise · Day 47",
+    title: "Remembering Bank and Post Office Names",
+    lead: "Today, memorize bank and post office names — from a bankbook to a giro slip. Picturing yourself taking a number ticket and holding your bankbook and seal stamp, then putting a stamp on a parcel at the post office, helps the names stick. Read slowly, out loud.",
+    progress: "Game {n} of 5",
+    totalProgress: "Total result",
+    memorizeTitle: "Memorize these bank and post office names",
+    memorizeDesc: "There are {n} items. Read them slowly, out loud.",
+    memorizedBtn: "I memorized them",
+    pickTitle: "Tap all the names you saw",
+    pickDesc: "Pick all {n} items.",
+    pickedCount: "You've picked <b>{n}</b> so far",
+    checkBtn: "Check",
+    lookAgainBtn: "Look again",
+    warnEmpty: "Please pick at least one name first.",
+    scoreText: "You got {got} of {total} items",
+    praisePerfect: "Perfect! You didn't miss a single one.",
+    praiseGreat: "Great job! You got almost all of them.",
+    praiseGood: "Well done! Take it slowly and you'll do even better.",
+    praiseLow: "That's okay. Mistakes are fine — just try again slowly.",
+    tagGot: "Got it",
+    tagMissed: "This was there too",
+    tagWrong: "This wasn't there",
+    missedLine: "Names you missed: <b>{names}</b>",
+    nextBtn: "Next game",
+    retryBtn: "Play this game again",
+    finalBtn: "See the total result",
+    totalTitle: "Today's result",
+    totalLine: "Game {i} ({n} items) — got {got}",
+    totalScore: "You got {got} of 25 items in total",
+    restartTodayBtn: "Start over with today's names",
+    newSetBtn: "Play with new ones",
+    howTitle: "How to play",
+    steps: [
+      "Read the <strong>bank and post office names</strong> on the screen slowly, out loud, and memorize them with their pictures.",
+      "When you're ready, press <strong>I memorized them</strong>. There is no time limit — take your time.",
+      "Tap <strong>all the names you saw</strong>. You'll see right away how you did."
+    ],
+    diffTitle: "Difficulty guide",
+    diffHead: ["Game", "Names to remember", "Level"],
+    diffRows: [
+      ["Game 1", "3 items", "Very easy"],
+      ["Game 2", "4 items", "Easy"],
+      ["Game 3", "5 items", "Medium"],
+      ["Game 4", "6 items", "A bit hard"],
+      ["Game 5", "7 items", "Hard"]
+    ],
+    tipsTitle: "Tips",
+    tips: [
+      "<strong>Read out loud</strong> — Saying the names out loud uses your eyes and ears together, so they stick better.",
+      "<strong>Group them</strong> — A bankbook, a deposit slip, and a check are bank papers; a stamp, a postcard, and an envelope are post office papers; a parcel, a delivery box, and registered mail are things you send. Grouping makes memorizing easier.",
+      "<strong>Picture how they look</strong> — A piggy bank is shaped like a pig, a safe is a heavy door with a round dial, and a number ticket is a small slip with a big number printed on it. Picturing how something looks brings its name along.",
+      "<strong>Mistakes are fine</strong> — Look at a missed name once more and read it out loud. That's good practice too."
+    ],
+    closing: "Great work — that's today's brain exercise done."
+  },
+  ja: {
+    badge: "今日の脳トレ · Day 47",
+    title: "銀行と郵便局の名前を覚える",
+    lead: "今日は通帳から払込用紙まで、銀行と郵便局の名前を覚えましょう。番号札を取って待ちながら通帳と印鑑を手にする場面、郵便局で小包に切手を貼る場面を思い浮かべると、名前が覚えやすくなります。ゆっくり声に出して読んでみてください。",
+    progress: "{n}つ目のゲーム · 全部で5つ",
+    totalProgress: "全体の結果",
+    memorizeTitle: "この銀行と郵便局の名前を覚えましょう",
+    memorizeDesc: "全部で{n}個です。ゆっくり、声に出して読みましょう。",
+    memorizedBtn: "覚えました",
+    pickTitle: "さっき見た名前を全部押してください",
+    pickDesc: "全部で{n}個選んでください。",
+    pickedCount: "今まで <b>{n}</b> 個選びました",
+    checkBtn: "確かめる",
+    lookAgainBtn: "もう一度見る",
+    warnEmpty: "まず名前を1つでも選んでください。",
+    scoreText: "{total}個中 {got}個当てました",
+    praisePerfect: "完璧です！1つももらさず覚えました。",
+    praiseGreat: "とてもよくできました！ほとんど当たりました。",
+    praiseGood: "よくできました！ゆっくりやれば、もっとできます。",
+    praiseLow: "大丈夫です。まちがえても大丈夫。ゆっくりもう一度やってみましょう。",
+    tagGot: "当たり",
+    tagMissed: "これもありました",
+    tagWrong: "これはありませんでした",
+    missedLine: "もれた名前: <b>{names}</b>",
+    nextBtn: "次のゲームへ",
+    retryBtn: "このゲームをもう一度",
+    finalBtn: "全体の結果を見る",
+    totalTitle: "今日の結果",
+    totalLine: "{i}つ目のゲーム（{n}個）— {got}個当てました",
+    totalScore: "全部で25個中 {got}個当てました",
+    restartTodayBtn: "今日の名前で最初から",
+    newSetBtn: "新しいものではじめる",
+    howTitle: "遊び方",
+    steps: [
+      "画面に出る<strong>銀行と郵便局の名前</strong>を、絵と一緒にゆっくり声に出して読みながら覚えましょう。",
+      "覚えたら<strong>覚えました</strong>ボタンを押します。時間制限はないので、あわてなくて大丈夫です。",
+      "さっき見た名前を<strong>全部押して</strong>ください。結果はすぐ分かります。"
+    ],
+    diffTitle: "むずかしさの案内",
+    diffHead: ["ゲーム", "覚える名前", "むずかしさ"],
+    diffRows: [
+      ["1つ目のゲーム", "3個", "とてもやさしい"],
+      ["2つ目のゲーム", "4個", "やさしい"],
+      ["3つ目のゲーム", "5個", "ふつう"],
+      ["4つ目のゲーム", "6個", "すこしむずかしい"],
+      ["5つ目のゲーム", "7個", "むずかしい"]
+    ],
+    tipsTitle: "上手にやるコツ",
+    tips: [
+      "<strong>声に出して読む</strong> — 名前を声に出すと、目と耳を一緒に使うので覚えやすくなります。",
+      "<strong>仲間でまとめる</strong> — 通帳・入金伝票・小切手は銀行の紙、切手・はがき・封筒は郵便局の紙、小包・宅配箱・書留郵便は送るもの同士。まとめると覚えやすいです。",
+      "<strong>姿を思い浮かべる</strong> — 貯金箱は豚の形、金庫は丸いダイヤルの付いた重い扉、番号札は大きな数字の印刷された小さな紙。姿を思い浮かべると名前もついてきます。",
+      "<strong>まちがえても大丈夫</strong> — まちがえた名前は、絵をもう一度見ながら声に出して読んでみましょう。それも良い練習です。"
+    ],
+    closing: "今日も脳トレを一回分、おつかれさまでした。"
+  }
+};
+
+
+/* ---------- seeded random (string seed -> hash -> mulberry32) ---------- */
+function hashSeed(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffled(arr, rand) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+function todayStr() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + mm + "-" + dd;
+}
+function dateSeedStr() { return "day47-" + todayStr(); }
+
+/* Draw one set of 5 games from a seed string.
+   Per game: shuffle the 18-item pool, first N are answers, next 5 are distractors. */
+function buildSet(seedStr) {
+  const rand = mulberry32(hashSeed(seedStr));
+  const games = [];
+  for (let g = 0; g < 5; g++) {
+    const n = g + 3;
+    const order = shuffled(ITEMS.map(function (it) { return it.id; }), rand);
+    const answers = order.slice(0, n);
+    const distractors = order.slice(n, n + 5);
+    const picks = shuffled(answers.concat(distractors), rand);
+    games.push({ n: n, answers: answers, picks: picks });
+  }
+  return games;
+}
+
+/* ---------- state ---------- */
+let lang = "ko";
+let setSeed = dateSeedStr();
+let games = buildSet(setSeed);
+let cur = 0;                 // current game index 0..4
+let phase = "mem";           // mem | pick | result | total
+let selected = new Set();    // item ids picked in the current game
+let warnShown = false;
+let scores = [null, null, null, null, null]; // {total, got} per game
+
+function S() { return STRINGS[lang]; }
+function el(id) { return document.getElementById(id); }
+function fmt(tpl, map) {
+  return tpl.replace(/\{(\w+)\}/g, function (_, k) { return map[k]; });
+}
+function itemName(it) { return it[lang]; }
+
+/* ---------- static texts (explicit function — no MutationObserver) ---------- */
+function applyStaticTexts() {
+  const L = S();
+  el("badge").textContent = L.badge;
+  el("title").textContent = L.title;
+  el("lead").textContent = L.lead;
+  el("newSetBtn").textContent = L.newSetBtn;
+  el("howTitle").textContent = L.howTitle;
+  el("howSection").setAttribute("aria-label", L.howTitle);
+  el("stepsList").innerHTML = L.steps.map(function (s, i) {
+    return "<li><span class=\"num\">" + (i + 1) + "</span><p>" + s + "</p></li>";
+  }).join("");
+  el("diffTitle").textContent = L.diffTitle;
+  el("diffSection").setAttribute("aria-label", L.diffTitle);
+  el("diffHead").innerHTML = L.diffHead.map(function (h) { return "<th>" + h + "</th>"; }).join("");
+  el("diffBody").innerHTML = L.diffRows.map(function (r) {
+    return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>";
+  }).join("");
+  el("tipsTitle").textContent = L.tipsTitle;
+  el("tipsSection").setAttribute("aria-label", L.tipsTitle);
+  el("tipsList").innerHTML = L.tips.map(function (s) { return "<li><p>" + s + "</p></li>"; }).join("");
+  el("closing").textContent = L.closing;
+  document.querySelectorAll(".lang-btn").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+  });
+  document.documentElement.lang = lang;
+  renderProgress();
+  renderGame();
+}
+
+/* ---------- rendering ---------- */
+function renderProgress() {
+  const L = S();
+  if (phase === "total") {
+    el("progressText").textContent = L.totalProgress;
+  } else {
+    el("progressText").textContent = fmt(L.progress, { n: cur + 1 });
+  }
+  let dots = "";
+  for (let i = 0; i < 5; i++) {
+    let cls = "dot";
+    if (phase === "total" || scores[i] !== null) cls += " done";
+    else if (i === cur) cls += " now";
+    dots += "<span class=\"" + cls + "\"></span>";
+  }
+  el("dots").innerHTML = dots;
+}
+
+function cardHtml(it) {
+  return "<div class=\"food-card\">" + iconHtml(it) +
+    "<span class=\"name\">" + itemName(it) + "</span></div>";
+}
+
+function renderGame() {
+  const L = S();
+  const area = el("gameArea");
+  if (phase === "total") { area.innerHTML = totalHtml(); return; }
+  const g = games[cur];
+  let html = "";
+  if (phase === "mem") {
+    html += "<h3 class=\"phase-title\">" + L.memorizeTitle + "</h3>";
+    html += "<p class=\"phase-desc\">" + fmt(L.memorizeDesc, { n: g.n }) + "</p>";
+    html += "<div class=\"grid\">" + g.answers.map(function (id) { return cardHtml(ITEM_BY_ID[id]); }).join("") + "</div>";
+    html += "<div class=\"btn-row\"><button class=\"btn btn-primary\" data-act=\"mem-done\">" + L.memorizedBtn + "</button></div>";
+  } else if (phase === "pick") {
+    html += "<h3 class=\"phase-title\">" + L.pickTitle + "</h3>";
+    html += "<p class=\"phase-desc\">" + fmt(L.pickDesc, { n: g.n }) + "</p>";
+    html += "<div class=\"grid\">" + g.picks.map(function (id) {
+      const it = ITEM_BY_ID[id];
+      const sel = selected.has(id) ? " selected" : "";
+      return "<button class=\"pick-btn" + sel + "\" data-act=\"toggle\" data-id=\"" + id + "\">" +
+        iconHtml(it) +
+        "<span class=\"name\">" + itemName(it) + "</span></button>";
+    }).join("") + "</div>";
+    html += "<p class=\"picked-count\">" + fmt(L.pickedCount, { n: selected.size }) + "</p>";
+    if (warnShown) html += "<p class=\"warn\">" + L.warnEmpty + "</p>";
+    html += "<div class=\"btn-row\">" +
+      "<button class=\"btn btn-primary\" data-act=\"check\">" + L.checkBtn + "</button>" +
+      "<button class=\"btn btn-ghost\" data-act=\"look-again\">" + L.lookAgainBtn + "</button></div>";
+  } else { // result
+    const sc = scores[cur];
+    html += "<p class=\"score-line\">" + fmt(L.scoreText, { total: sc.total, got: sc.got }) + "</p>";
+    html += "<p class=\"praise\">" + praiseFor(sc.got, sc.total) + "</p>";
+    html += "<div class=\"grid\">" + g.picks.map(function (id) {
+      const it = ITEM_BY_ID[id];
+      const isAnswer = g.answers.indexOf(id) !== -1;
+      const isPicked = selected.has(id);
+      let cls = "pick-btn plain", tag = "";
+      if (isAnswer && isPicked) { cls = "pick-btn got"; tag = "<span class=\"tag\">" + L.tagGot + "</span>"; }
+      else if (isAnswer && !isPicked) { cls = "pick-btn missed"; tag = "<span class=\"tag\">" + L.tagMissed + "</span>"; }
+      else if (!isAnswer && isPicked) { cls = "pick-btn wrongpick"; tag = "<span class=\"tag\">" + L.tagWrong + "</span>"; }
+      return "<button class=\"" + cls + "\" disabled>" +
+        iconHtml(it) +
+        "<span class=\"name\">" + itemName(it) + "</span>" + tag + "</button>";
+    }).join("") + "</div>";
+    const missed = g.answers.filter(function (id) { return !selected.has(id); });
+    if (missed.length > 0) {
+      html += "<p class=\"missed-line\">" + fmt(L.missedLine, {
+        names: missed.map(function (id) { return itemName(ITEM_BY_ID[id]); }).join(", ")
+      }) + "</p>";
+    }
+    html += "<div class=\"btn-row\">";
+    if (cur < 4) html += "<button class=\"btn btn-primary\" data-act=\"next\">" + L.nextBtn + "</button>";
+    else html += "<button class=\"btn btn-primary\" data-act=\"final\">" + L.finalBtn + "</button>";
+    html += "<button class=\"btn btn-ghost\" data-act=\"retry-game\">" + L.retryBtn + "</button></div>";
+  }
+  area.innerHTML = html;
+}
+
+function praiseFor(got, total) {
+  const L = S();
+  const r = total === 0 ? 0 : got / total;
+  if (r >= 1) return L.praisePerfect;
+  if (r >= 0.75) return L.praiseGreat;
+  if (r >= 0.5) return L.praiseGood;
+  return L.praiseLow;
+}
+
+function totalHtml() {
+  const L = S();
+  let gotSum = 0;
+  let html = "<h3 class=\"phase-title\">" + L.totalTitle + "</h3>";
+  html += "<ul class=\"total-list\">";
+  scores.forEach(function (sc, i) {
+    gotSum += sc ? sc.got : 0;
+    html += "<li>" + fmt(L.totalLine, { i: i + 1, n: games[i].n, got: sc ? sc.got : 0 }) + "</li>";
+  });
+  html += "</ul>";
+  html += "<p class=\"total-score\">" + fmt(L.totalScore, { got: gotSum }) + "</p>";
+  html += "<p class=\"praise\">" + praiseFor(gotSum, 25) + "</p>";
+  html += "<div class=\"btn-row\"><button class=\"btn btn-primary\" data-act=\"restart-today\">" + L.restartTodayBtn + "</button></div>";
+  return html;
+}
+
+function renderAll() { renderProgress(); renderGame(); }
+
+function startSet(seedStr) {
+  setSeed = seedStr;
+  games = buildSet(seedStr);
+  cur = 0;
+  phase = "mem";
+  selected = new Set();
+  warnShown = false;
+  scores = [null, null, null, null, null];
+  renderAll();
+}
+
+/* ---------- events (explicit handlers only) ---------- */
+document.addEventListener("click", function (e) {
+  const langBtn = e.target.closest("button[data-lang]");
+  if (langBtn) {
+    const next = langBtn.getAttribute("data-lang");
+    if (next !== lang) { lang = next; applyStaticTexts(); } // selection & phase are kept
+    return;
+  }
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const act = btn.getAttribute("data-act");
+  const g = games[cur];
+  if (act === "mem-done") {
+    phase = "pick"; warnShown = false; renderAll();
+  } else if (act === "toggle") {
+    const id = btn.getAttribute("data-id");
+    if (selected.has(id)) selected.delete(id); else selected.add(id);
+    warnShown = false;
+    renderGame();
+  } else if (act === "look-again") {
+    phase = "mem"; renderAll();
+  } else if (act === "check") {
+    if (selected.size === 0) { warnShown = true; renderGame(); return; }
+    let got = 0;
+    g.answers.forEach(function (id) { if (selected.has(id)) got++; });
+    scores[cur] = { total: g.n, got: got };
+    phase = "result";
+    renderAll();
+  } else if (act === "retry-game") {
+    selected = new Set(); warnShown = false; scores[cur] = null; phase = "mem";
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (act === "next") {
+    cur += 1; selected = new Set(); warnShown = false; phase = "mem";
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (act === "final") {
+    phase = "total";
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (act === "restart-today") {
+    startSet(dateSeedStr());
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (act === "new-set") {
+    startSet(dateSeedStr() + "-alt-" + Date.now());
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
+/* ---------- init ---------- */
+applyStaticTexts();
+</script>
+</body>
+</html>
