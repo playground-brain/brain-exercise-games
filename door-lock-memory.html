@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 비밀번호 기억 도어락 | 오늘의 두뇌운동</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Nanum Gothic',sans-serif;background:#fff7ec;color:#3b2a1a;text-align:center}
+.wrap{max-width:480px;margin:0 auto;padding:10px 14px 28px}h1{font-size:28px;margin:4px 0 8px;line-height:1.25}
+.safe{font-size:22px;line-height:1.5;background:#ffe3c2;border:3px solid #e67e22;border-radius:16px;padding:10px;font-weight:700}
+.guide{font-size:22px;line-height:1.4;min-height:32px;margin:8px 0}
+.display{font-size:50px;letter-spacing:12px;font-weight:800;min-height:68px;background:#2b2b3a;color:#7CFC9A;border-radius:18px;padding:10px}
+.display.success{background:#14532d;color:#bbf7d0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.pad button.small{font-size:27px;letter-spacing:-1px;white-space:nowrap}
+.pad button{min-height:72px;min-width:72px;font-size:36px;font-weight:800;border-radius:18px;border:3px solid #d97706;background:#fff;cursor:pointer}
+.pad button:active{background:#fed7aa}.pad button:disabled{opacity:.4}
+.btn{font-size:23px;font-weight:800;padding:13px 18px;margin:5px;border-radius:16px;border:0;background:#ea580c;color:#fff;cursor:pointer}
+.btn.sub{background:#fff;color:#9a3412;border:3px solid #ea580c}
+#sleep{position:fixed;inset:0;background:#111827;color:#fde68a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;z-index:10;cursor:pointer}
+#sleep .hand{font-size:90px}.row{display:flex;flex-wrap:wrap;justify-content:center}
+.stage{font-size:22px;font-weight:700;color:#9a3412}
+</style></head><body>
+<div id="sleep" role="button" aria-label="손바닥 터치로 깨우기"><div class="hand">🖐️</div><div>손바닥으로 화면을 톡 눌러 깨워 주세요</div></div>
+<div class="wrap">
+<h1>오늘의 비밀번호<br>기억 도어락</h1>
+<div class="safe">이 게임의 번호는 연습용 임시 번호입니다. 실제 집 비밀번호는 절대 입력하지 마세요.</div>
+<p class="stage" id="stageLabel"></p>
+<p class="guide" id="guide"></p>
+<div class="display" id="display">----</div>
+<div class="row">
+<button class="btn" id="mainBtn">시작하기</button>
+<button class="btn sub" id="peekBtn">다시 보기</button>
+<button class="btn sub" id="toggleBtn">입력 숫자 보기</button>
+</div>
+<div class="pad" id="pad"></div>
+<div class="row">
+<button class="btn sub" id="soundBtn">소리 끄기</button>
+<button class="btn sub" id="newBtn">새 번호로 다시</button>
+</div>
+<p class="guide" id="result"></p>
+</div>
+<script>
+const STAGES=[
+ {name:'1단계 몸풀기',len:4,show:5,peeks:2,reverse:false,distract:false},
+ {name:'2단계 익숙해지기',len:4,show:3,peeks:1,reverse:false,distract:true},
+ {name:'3단계 거꾸로',len:4,show:5,peeks:1,reverse:true,distract:false},
+ {name:'보너스',len:5,show:5,peeks:1,reverse:false,distract:false}];
+let stage=0,code='',input='',peeksLeft=0,peeksUsed=0,fails=0,showInput=false,sound=true,phase='idle',startAt=0,timer=null,distractTimer=null,seedSalt=0;
+const $=id=>document.getElementById(id);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function validCode(c){
+ if(/^(\d)\1+$/.test(c))return false;
+ const d=[...c].map(Number);
+ if(d.every((v,i)=>i===0||v===d[i-1]+1))return false;
+ if(d.every((v,i)=>i===0||v===d[i-1]-1))return false;
+ if(/^(19|20)\d\d/.test(c))return false;
+ return true}
+function genCode(len,rng){let c;do{c=Array.from({length:len},()=>Math.floor(rng()*10)).join('')}while(!validCode(c));return c}
+function todaySeed(){const d=new Date();return `doorlock-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}-s${stage}-n${seedSalt}`}
+function beep(f=880,d=.12){if(!sound)return;try{const ctx=beep.ctx||(beep.ctx=new(window.AudioContext||window.webkitAudioContext)());const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+function vibrate(p){if(navigator.vibrate)navigator.vibrate(p)}
+function renderPad(){const pad=$('pad');pad.innerHTML='';['1','2','3','4','5','6','7','8','9','지우기','0','확인'].forEach(k=>{const b=document.createElement('button');b.textContent=k;if(k==='지우기'||k==='확인')b.className='small';b.disabled=phase!=='input';b.onclick=()=>press(k);pad.appendChild(b)})}
+function showDisplay(t,ok){$('display').textContent=t;$('display').className='display'+(ok?' success':'')}
+function startStage(){
+ clearInterval(timer);timer=null;clearTimeout(distractTimer);distractTimer=null;
+ const s=STAGES[stage];code=genCode(s.len,mulberry32(hash(todaySeed())));
+ input='';peeksLeft=s.peeks;peeksUsed=0;fails=0;phase='idle';
+ $('stageLabel').textContent=s.name+(s.reverse?' — 거꾸로 입력해요':'');
+ $('guide').textContent=`${s.len}자리 임시 번호를 ${s.show}초 동안 외워 보세요.`;
+ $('result').textContent='';$('mainBtn').textContent='번호 보기';showDisplay('-'.repeat(s.len));renderPad();updatePeek()}
+function updatePeek(){$('peekBtn').textContent=`다시 보기 (${peeksLeft}회 남음)`;$('peekBtn').disabled=peeksLeft<=0||phase!=='input'}
+function reveal(isPeek){
+ const s=STAGES[stage];phase='showing';renderPad();updatePeek();
+ $('guide').textContent=s.reverse?'번호를 외우세요. 입력은 거꾸로예요!':'번호를 천천히 외워 보세요.';
+ showDisplay(code);let left=s.show;$('mainBtn').textContent=`${left}초`;
+ clearInterval(timer);
+ timer=setInterval(()=>{left--;if(left>0){$('mainBtn').textContent=`${left}초`;return}
+  clearInterval(timer);
+  if(s.distract&&!isPeek){showDisplay(genCode(s.len,Math.random));$('guide').textContent='잠깐 다른 숫자예요. 방금 외운 번호를 떠올리세요.';$('mainBtn').textContent='…';distractTimer=setTimeout(beginInput,1000)}
+  else beginInput()},1000)}
+function beginInput(){phase='input';input='';startAt=Date.now();$('guide').textContent=STAGES[stage].reverse?'외운 번호를 거꾸로 눌러 주세요.':'외운 번호를 눌러 주세요.';$('mainBtn').textContent='입력 중';showDisplay('●'.repeat(0)+'-'.repeat(STAGES[stage].len));renderPad();updatePeek()}
+function press(k){if(phase!=='input')return;beep(k==='확인'?660:880,.08);vibrate(20);
+ if(k==='지우기')input=input.slice(0,-1);
+ else if(k==='확인'){if(input.length===STAGES[stage].len)judge();return}
+ else if(input.length<STAGES[stage].len)input+=k;
+ const shown=showInput?input:'●'.repeat(input.length);
+ showDisplay(shown+'-'.repeat(STAGES[stage].len-input.length));
+ if(input.length===STAGES[stage].len)setTimeout(judge,300)}
+function judge(){if(phase!=='input')return;phase='judged';renderPad();updatePeek();
+ const target=STAGES[stage].reverse?[...code].reverse().join(''):code;
+ const hit=[...input].filter((v,i)=>v===target[i]).length;
+ if(input===target){const sec=((Date.now()-startAt)/1000).toFixed(1);
+  const stars=peeksUsed===0&&fails===0?3:(fails<=1?2:1);
+  showDisplay('열렸어요!',true);beep(523,.2);setTimeout(()=>beep(784,.3),180);vibrate([80,50,120]);
+  $('guide').textContent='열렸어요! 오늘 기억력 한 칸 UP';
+  $('result').textContent=`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 걸린 시간 ${sec}초 · 다시 본 횟수 ${peeksUsed}회`+(stage===3?' · 🏅 오늘의 비밀번호 달인':'');
+  $('mainBtn').textContent=stage<3?'다음 단계':'처음부터 다시';
+ }else{fails++;beep(220,.25);vibrate(150);
+  let msg=`아쉬워요. ${hit}자리 맞혔어요. 다시 도전해 보세요.`;
+  if(fails===2)msg+=` 힌트: 첫 자리는 ${target[0]}이에요.`;
+  if(fails>=3){msg='괜찮아요, 한 번 더 천천히요. 번호를 다시 보여 드릴게요.';$('guide').textContent=msg;showDisplay(code);$('mainBtn').textContent='외웠어요, 입력하기';phase='reshow';return}
+  $('guide').textContent=msg;$('mainBtn').textContent='다시 입력하기'}}
+$('mainBtn').onclick=()=>{beep();
+ if(phase==='idle')reveal(false);
+ else if(phase==='reshow')beginInput();
+ else if(phase==='judged'){if($('mainBtn').textContent==='다음 단계'){stage++;startStage()}else if($('mainBtn').textContent==='처음부터 다시'){stage=0;startStage()}else beginInput()}};
+$('peekBtn').onclick=()=>{if(peeksLeft>0&&phase==='input'){peeksLeft--;peeksUsed++;reveal(true)}};
+$('toggleBtn').onclick=()=>{showInput=!showInput;$('toggleBtn').textContent=showInput?'입력 숫자 가리기':'입력 숫자 보기';if(phase==='input')press('')};
+$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'소리 끄기':'소리 켜기'};
+$('newBtn').onclick=()=>{seedSalt++;startStage()};
+$('sleep').onclick=()=>{$('sleep').style.display='none';beep(990,.15)};
+startStage();
+if(typeof module!=='undefined')module.exports={validCode,genCode,mulberry32,hash,STAGES};
+</script></body></html>
